@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚀 AI Task Manager</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap');
+    body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; color: #334155; padding: 0; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); width: 100%; max-width: 400px; }
+    h2 { text-align: center; margin-top: 0; color: #1e293b; }
+    .input-group { margin-bottom: 20px; }
+    label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 8px; color: #475569; }
+    input[type="text"], textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Prompt', sans-serif; font-size: 14px; box-sizing: border-box; transition: 0.3s; }
+    input[type="text"]:focus, textarea:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+    textarea { resize: vertical; height: 100px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-family: 'Prompt', sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.2s; background-color: #3b82f6; color: white; box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3); }
+    button:hover { background-color: #2563eb; transform: translateY(-1px); }
+    button:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+    .loader { display: none; border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid white; width: 16px; height: 16px; animation: spin 1s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    #status-message { display: none; margin-top: 15px; padding: 12px; border-radius: 8px; font-size: 14px; text-align: center; animation: fadeIn 0.5s; }
+    .success { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .error { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>🚀 AI Task Manager</h2>
+    <div class="input-group">
+      <label for="taskName">📌 ชื่องาน (Task Name)</label>
+      <input type="text" id="taskName" placeholder="เช่น วางแผนการตลาดเดือนหน้า..." autocomplete="off">
+    </div>
+
+    <div class="input-group">
+      <label for="taskDetail">📝 รายละเอียดให้ AI ช่วยคิดแผน</label>
+      <textarea id="taskDetail" placeholder="เช่น โปรโมทซอฟต์แวร์ตัวใหม่ เน้นกลุ่มวัยรุ่น..."></textarea>
+    </div>
+
+    <button id="submitBtn" onclick="submitForm()">
+      <span class="loader" id="loader"></span>
+      ✨ ให้ AI จัดการงานนี้
+    </button>
+
+    <div id="status-message"></div>
+  </div>
+
+  <script>
+    // ==========================================
+    // ⚠️ นำ URL จาก Google Apps Script มาวางแทนที่ตรงนี้ครับ ⚠️
+    // ==========================================
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwNtJg-dhNppMZuCohP450FKkwWUt9WD6Nj2U9UV6HqzC3ZUgoIj5s4Rrc1oxv4vzhV/exec";
+
+    async function submitForm() {
+      const taskName = document.getElementById('taskName').value;
+      const taskDetail = document.getElementById('taskDetail').value;
+      
+      if (!taskName) { alert("กรุณาระบุชื่องานก่อนครับ!"); return; }
+
+      // จัดการ UI เปิดโหลดดิ้ง
+      const btn = document.getElementById('submitBtn');
+      const loader = document.getElementById('loader');
+      const statusDiv = document.getElementById('status-message');
+      
+      btn.disabled = true;
+      loader.style.display = 'inline-block';
+      statusDiv.style.display = 'none';
+
+      try {
+        // ใช้ fetch API ส่งข้อมูลไปยัง Google Apps Script
+        // ตั้งค่า Content-Type เป็น text/plain เพื่อป้องกันปัญหา CORS Preflight จากเบราว์เซอร์
+        const response = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify({
+            taskName: taskName,
+            taskDetail: taskDetail
+          })
+        });
+
+        const result = await response.json();
+
+        // แสดงผลลัพธ์
+        statusDiv.innerHTML = result.message;
+        statusDiv.className = result.success ? 'success' : 'error';
+        statusDiv.style.display = 'block';
+        
+        if (result.success) {
+          document.getElementById('taskName').value = '';
+          document.getElementById('taskDetail').value = '';
+        }
+
+      } catch (error) {
+        statusDiv.innerHTML = "❌ ระบขัดข้อง: ไม่สามารถเชื่อมต่อกับฐานข้อมูลได้";
+        statusDiv.className = 'error';
+        statusDiv.style.display = 'block';
+        console.error("Fetch Error:", error);
+      } finally {
+        // ปิดโหลดดิ้ง
+        btn.disabled = false;
+        loader.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
